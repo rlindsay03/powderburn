@@ -22,7 +22,7 @@ public class ScoreManager : MonoBehaviour
     public float Boost01 => maxBoost > 0f ? Boost / maxBoost : 0f;
     public float ComboTimer01 => Multiplier > 1 ? Mathf.Clamp01(comboTimer / comboWindow) : 0f;
 
-    public event Action<string, int, int> OnTrickScored;  
+    public event Action<string, int, int> OnTrickScored;   
     public event Action OnComboBroken;
 
     float comboTimer;
@@ -52,9 +52,10 @@ public class ScoreManager : MonoBehaviour
         comboTimer = comboWindow;
     }
 
-    public void AddBonus(int points)
+    public void AddBonus(string label, int points)
     {
         Score += points;
+        OnTrickScored?.Invoke(label, points, 1);
     }
 
     public void AddBoost(float amount)

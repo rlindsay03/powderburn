@@ -22,12 +22,14 @@ public class HUD : MonoBehaviour
     {
         score.OnTrickScored += ShowTrick;
         tricks.OnBail += ShowBail;
+        board.OnCrash += ShowCrash;
     }
 
     void OnDisable()
     {
         score.OnTrickScored -= ShowTrick;
         tricks.OnBail -= ShowBail;
+        board.OnCrash -= ShowCrash;
     }
 
     void Update()
@@ -53,6 +55,13 @@ public class HUD : MonoBehaviour
         trickText.text = multiplier > 1
             ? $"{trickName}\n+{points:N0}  (x{multiplier})"
             : $"{trickName}\n+{points:N0}";
+        popupTimer = popupTime;
+        trickText.alpha = 1f;
+    }
+
+    void ShowCrash()
+    {
+        trickText.text = "WIPEOUT!";
         popupTimer = popupTime;
         trickText.alpha = 1f;
     }

@@ -63,6 +63,7 @@ public class TrickSystem : MonoBehaviour
 
         if (board.IsCrashed)
         {
+            InTrick = false;
             CurrentGrab = 0;
             Quaternion fallen = Quaternion.Euler(0f, stanceYaw, 75f);
             visual.localRotation = Quaternion.Slerp(visual.localRotation, fallen, 1f - Mathf.Exp(-10f * dt));
@@ -118,6 +119,7 @@ public class TrickSystem : MonoBehaviour
     {
         if (!InTrick) return;
         InTrick = false;
+        if (board.IsCrashed) return;
 
         float cleanSpin = Mathf.Round(spinDeg / 180f) * 180f;
         float spinError = Mathf.Abs(spinDeg - cleanSpin);
@@ -169,7 +171,7 @@ public class TrickSystem : MonoBehaviour
 
         if (parts.Count == 0)
         {
-            if (airTime < bigAirTime) return;   
+            if (airTime < bigAirTime) return;  
             parts.Add("BIG AIR");
         }
 
