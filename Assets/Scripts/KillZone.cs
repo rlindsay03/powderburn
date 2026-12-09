@@ -11,6 +11,6 @@ public class KillZone : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         var board = other.GetComponentInParent<BoardController>();
-        if (board != null) board.Respawn();
+        if (board != null) board.OutOfBounds();
     }
 }

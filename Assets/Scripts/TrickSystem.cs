@@ -28,6 +28,7 @@ public class TrickSystem : MonoBehaviour
     public int grabPointsPerSecond = 300;
     public int airPointsPerSecond = 60;
     public float minGrabTime = 0.2f;
+    public float maxGrabTime = 1.5f;
     public float bigAirTime = 1.2f;
     [Tooltip("Multiplier when a trick mixes 2+ of spin / flip / grab")]
     public float mixedTrickBonus = 1.5f;
@@ -162,7 +163,7 @@ public class TrickSystem : MonoBehaviour
         {
             if (grabTime[i] < minGrabTime) continue;
             parts.Add(GrabNames[i]);
-            points += Mathf.RoundToInt(grabTime[i] * grabPointsPerSecond);
+            points += Mathf.RoundToInt(Mathf.Min(grabTime[i], maxGrabTime) * grabPointsPerSecond);
             anyGrab = true;
         }
         if (anyGrab) kinds++;

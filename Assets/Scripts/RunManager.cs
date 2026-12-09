@@ -23,6 +23,7 @@ public class RunManager : MonoBehaviour
     public int bronzeScore = 6000;
     public int silverScore = 12000;
     public int goldScore = 18000;
+    [Range(0f, 1f)] public float goldRingPercent = 0.8f;
 
     public static bool SkipTutorial;
 
@@ -32,6 +33,7 @@ public class RunManager : MonoBehaviour
     enum State { Countdown, Running, Finished }
     State state;
     float countdown, runTime, goTimer;
+    bool mainEventStarted;
     Rigidbody rb;
 
     void Start()
@@ -41,7 +43,7 @@ public class RunManager : MonoBehaviour
         if (SkipTutorial && mainEventStart != null)
         {
             board.SetRespawn(mainEventStart.position, mainEventStart.rotation);
-            board.Respawn();
+            board.Respawn(false);
         }
 
         if (resultsPanel != null) resultsPanel.SetActive(false);
@@ -73,7 +75,7 @@ public class RunManager : MonoBehaviour
 
             case State.Running:
                 runTime += Time.deltaTime;
-                timerText.text = FormatTime(runTime);
+                timerText.text = mainEventStarted ? FormatTime(runTime) : "TUTORIAL";
                 if (goTimer > 0f)
                 {
                     goTimer -= Time.deltaTime;
@@ -95,25 +97,39 @@ public class RunManager : MonoBehaviour
         }
     }
 
+    public void StartMainEvent()
+    {
+        if (mainEventStarted) return;
+        mainEventStarted = true;
+        runTime = 0f;
+        score.ResetScore();
+    }
+
     public void Finish()
     {
         if (state != State.Running) return;
+        StartMainEvent();
         state = State.Finished;
         rb.linearVelocity = Vector3.zero;
         SetControl(false);
         countdownText.text = "";
 
+        bool ringsForGold = score.RingPercent >= goldRingPercent;
+        string ringNote = "";
         string medal;
-        if (score.Score >= goldScore) medal = "<color=#FFD60A>GOLD MEDAL</color>";
+        if (score.Score >= goldScore && ringsForGold) medal = "<color=#FFD60A>GOLD MEDAL</color>";
         else if (score.Score >= silverScore) medal = "<color=#C0C8D0>SILVER MEDAL</color>";
         else if (score.Score >= bronzeScore) medal = "<color=#CD7F32>BRONZE MEDAL</color>";
         else medal = $"No medal - bronze is {bronzeScore:N0}";
 
+        if (score.Score >= goldScore && !ringsForGold)
+            ringNote = $"\n<size=70%>Gold needs {Mathf.CeilToInt(goldRingPercent * 100)}% of rings!</size>";
         if (resultsPanel != null) resultsPanel.SetActive(true);
         resultsText.text =
             $"<size=140%><b>FINISH!</b></size>\n\n" +
             $"SCORE  {score.Score:N0}\n" +
-            $"TIME  {FormatTime(runTime)}\n\n" +
+            $"TIME  {FormatTime(runTime)}\n" +
+            $"RINGS  {score.RingsCollected}/{score.TotalRings}\n\n" +
             $"{medal}\n\n" +
             $"<size=70%>ENTER - Main Event again     T - Full run with tutorial     ESC - Quit</size>";
     }

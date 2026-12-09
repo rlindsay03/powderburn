@@ -12,6 +12,7 @@ public class HUD : MonoBehaviour
     public TMP_Text multiplierText;
     public TMP_Text speedText;
     public TMP_Text trickText;
+    public TMP_Text ringsText;
     [Tooltip("UI Image with Image Type = Filled, Fill Method = Horizontal")]
     public Image boostFill;
 
@@ -22,14 +23,14 @@ public class HUD : MonoBehaviour
     {
         score.OnTrickScored += ShowTrick;
         tricks.OnBail += ShowBail;
-        board.OnCrash += ShowCrash;
+        score.OnPenalty += ShowPenalty;
     }
 
     void OnDisable()
     {
         score.OnTrickScored -= ShowTrick;
         tricks.OnBail -= ShowBail;
-        board.OnCrash -= ShowCrash;
+        score.OnPenalty -= ShowPenalty;
     }
 
     void Update()
@@ -38,6 +39,8 @@ public class HUD : MonoBehaviour
         multiplierText.text = score.Multiplier > 1 ? $"x{score.Multiplier}" : "";
         speedText.text = $"{board.Speed * 3.6f:0} KM/H";
         if (boostFill != null) boostFill.fillAmount = score.Boost01;
+        
+        if (ringsText != null) ringsText.text = $"RINGS {score.RingsCollected}/{score.TotalRings}";
 
         if (popupTimer > 0f)
         {
@@ -59,16 +62,18 @@ public class HUD : MonoBehaviour
         trickText.alpha = 1f;
     }
 
-    void ShowCrash()
+    string PenaltyText(int amount) => amount > 0 ? $"  <color=#FF4040>-{amount:N0}</color>" : "";
+
+    void ShowPenalty(int amount)
     {
-        trickText.text = "WIPEOUT!";
+        trickText.text = $"WIPEOUT!{PenaltyText(amount)}";
         popupTimer = popupTime;
         trickText.alpha = 1f;
     }
 
     void ShowBail(string reason)
     {
-        trickText.text = $"WIPEOUT!\n<size=60%>{reason}</size>";
+        trickText.text = $"WIPEOUT!{PenaltyText(score.LastPenalty)}\n<size=60%>{reason}</size>";
         popupTimer = popupTime;
         trickText.alpha = 1f;
     }

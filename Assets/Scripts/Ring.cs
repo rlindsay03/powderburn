@@ -8,6 +8,9 @@ public class Ring : MonoBehaviour
     public float cooldown = 1f;
     public float spinSpeed = 45f;
 
+    public bool countsForScore = true;
+    bool collected;
+
     float lastHit = -99f;
 
     void Update()
@@ -22,7 +25,8 @@ public class Ring : MonoBehaviour
         if (board == null || board.score == null) return;
 
         lastHit = Time.time;
-        board.score.AddBonus("RING", points);
+        board.score.CollectRing(points, countsForScore && !collected);
         board.score.AddBoost(boost);
+        if (countsForScore) collected = true;
     }
 }

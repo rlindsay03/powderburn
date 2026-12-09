@@ -6,6 +6,7 @@ public class BoardController : MonoBehaviour
 {
     [Header("References")]
     public ScoreManager score;
+    public RescueDrone rescue;
 
     [Header("Ground Check")]
     [Tooltip("Everything except the Player layer")]
@@ -26,6 +27,13 @@ public class BoardController : MonoBehaviour
     public float stickForce = 20f;
     public float extraAirGravity = 10f;
 
+    [Tooltip("Hard limit on horizontal speed, ground or air (m/s)")]
+    public float absoluteMaxSpeed = 45f;
+    [Tooltip("Terminal falling speed (m/s)")]
+    public float maxFallSpeed = 35f;
+    [Tooltip("How hard you slow down when over the speed cap")]
+    public float overspeedDecel = 25f;
+
     [Header("Carving")]
     public float turnSpeed = 100f;
     [Range(0f, 1f)] public float tuckTurnMultiplier = 0.5f;
@@ -33,6 +41,12 @@ public class BoardController : MonoBehaviour
     public float grip = 6f;
     [Tooltip("How much sideways speed turns into forward speed when carving")]
     [Range(0f, 1f)] public float carveRetention = 0.85f;
+    [Tooltip("Max degrees the rider can face away from downhill (+Z). Stops riding back up the course.")]
+    public float maxHeadingAngle = 75f;
+
+    [Header("Out of Bounds")]
+    [Tooltip("Airborne longer than this = flew off the map, respawn")]
+    public float maxAirTime = 8f;
 
     [Header("Boost")]
     public float boostMaxSpeed = 40f;
@@ -63,6 +77,7 @@ public class BoardController : MonoBehaviour
     public float Speed => rb != null ? rb.linearVelocity.magnitude : 0f;
     public Vector3 Heading => heading;
     public Vector3 GroundNormal { get; private set; } = Vector3.up;
+    public Vector3 SpawnPosition => spawnPos;
 
     Rigidbody rb;
     Vector3 heading;
@@ -99,7 +114,7 @@ public class BoardController : MonoBehaviour
 
     void Update()
     {
-        if (RiderInput.ResetPressed) { Respawn(); return; }
+        if (RiderInput.ResetPressed) { OutOfBounds(); return; }
 
         if (IsCrashed)
         {
@@ -173,6 +188,9 @@ public class BoardController : MonoBehaviour
 
         float turn = turnSpeed * (tuck ? tuckTurnMultiplier : 1f);
         heading = Quaternion.AngleAxis(steer * turn * dt, Vector3.up) * heading;
+        float yaw = Vector3.SignedAngle(Vector3.forward, heading, Vector3.up);
+        if (Mathf.Abs(yaw) > maxHeadingAngle)
+            heading = Quaternion.AngleAxis(Mathf.Sign(yaw) * maxHeadingAngle, Vector3.up) * Vector3.forward;
         Vector3 fwd = Vector3.ProjectOnPlane(heading, GroundNormal).normalized;
 
         Vector3 v = rb.linearVelocity;
@@ -182,7 +200,7 @@ public class BoardController : MonoBehaviour
         if (into < 0f && -into < spd * 0.5f)
         {
             v = Vector3.ProjectOnPlane(v, GroundNormal);
-            if (v.sqrMagnitude > 0.0001f) v = v.normalized * spd;
+            if (v.sqrMagnitude > 0.0001f) v = v.normalized * Mathf.Min(spd, boostMaxSpeed);
         }
 
         Vector3 vNormal = Vector3.Project(v, GroundNormal);
@@ -204,13 +222,14 @@ public class BoardController : MonoBehaviour
 
         if (!IsCrashed && RiderInput.Boost && score != null && score.TrySpendBoost(boostDrainPerSecond * dt))
         {
-            fwdSpeed += boostAccel * dt;
+            if (fwdSpeed < boostMaxSpeed) fwdSpeed += boostAccel * dt;
             IsBoosting = true;
         }
 
         float cap = IsBoosting ? boostMaxSpeed : maxSpeed;
-        if (fwdSpeed > cap) fwdSpeed = Mathf.MoveTowards(fwdSpeed, cap, 15f * dt);
-
+        if (fwdSpeed > cap) fwdSpeed = Mathf.MoveTowards(fwdSpeed, cap, overspeedDecel * dt);
+        fwdSpeed = Mathf.Min(fwdSpeed, absoluteMaxSpeed);
+        
         rb.linearVelocity = fwd * fwdSpeed + vLat + vNormal;
         rb.AddForce(-GroundNormal * stickForce, ForceMode.Acceleration);
 
@@ -221,6 +240,11 @@ public class BoardController : MonoBehaviour
     void AirMove(float dt)
     {
         rb.AddForce(Physics.gravity + Vector3.down * extraAirGravity, ForceMode.Acceleration);
+        Vector3 v = rb.linearVelocity;
+        if (v.y < -maxFallSpeed) v.y = -maxFallSpeed;
+        Vector3 flat = new Vector3(v.x, 0f, v.z);
+        if (flat.magnitude > absoluteMaxSpeed) flat = flat.normalized * absoluteMaxSpeed;
+        rb.linearVelocity = new Vector3(flat.x, v.y, flat.z);
 
         Quaternion target = Quaternion.LookRotation(heading, Vector3.up);
         rb.MoveRotation(Quaternion.Slerp(rb.rotation, target, 1f - Mathf.Exp(-5f * dt)));
@@ -256,6 +280,11 @@ public class BoardController : MonoBehaviour
             tookOff = false;
             jumpedThisAir = false;
             airTimer = 0f;
+            if (airTimer > maxAirTime)
+            {
+                OutOfBounds();
+                return;
+            }
         }
         else
         {
@@ -278,8 +307,14 @@ public class BoardController : MonoBehaviour
         IsCharging = false;
         chargeTime = 0f;
         jumpQueued = false;
-        if (score != null) score.BreakCombo();
+        if (score != null) score.ApplyWipeoutPenalty();
         OnCrash?.Invoke();
+    }
+
+    public void OutOfBounds()
+    {
+        if (rescue != null) rescue.Begin();
+        else Respawn();
     }
 
     public void SetRespawn(Vector3 pos, Quaternion rot)
@@ -288,8 +323,9 @@ public class BoardController : MonoBehaviour
         spawnRot = rot;
     }
 
-    public void Respawn()
+    public void Respawn(bool penalize = true)
     {
+        bool wasCrashed = IsCrashed;
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
         rb.position = spawnPos;
@@ -304,8 +340,13 @@ public class BoardController : MonoBehaviour
         tookOff = false;
         jumpedThisAir = false;
         airTimer = 0f;
+        wasGrounded = false;
 
-        if (score != null) score.BreakCombo();
+        if (score != null)
+        {
+            if (penalize && !wasCrashed) score.ApplyWipeoutPenalty();
+            else score.BreakCombo();
+        }
         OnRespawn?.Invoke();
     }
 

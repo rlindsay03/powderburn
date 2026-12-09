@@ -31,6 +31,7 @@ public class CourseBuilder : MonoBehaviour
         [Tooltip("Empty gap before this segment (must jump/boost over it)")] public float gapBefore;
         [Tooltip("How much lower this segment starts than the last one ended")] public float dropBefore;
         public bool checkpoint = true;
+        [Tooltip("No invisible side walls (e.g. the Ridge, where falling off is the challenge)")] public bool noWalls;
         [Tooltip("Where 'skip tutorial' runs start")] public bool mainEventStart;
         [TextArea(2, 4)] public string prompt = "";
         public List<Feature> features = new List<Feature>();
@@ -49,6 +50,7 @@ public class CourseBuilder : MonoBehaviour
     [Header("Course")]
     public List<Segment> segments = new List<Segment>();
     public float killZoneDepth = 25f;
+    public float wallHeight = 60f;
 
     void Reset()
     {
@@ -63,12 +65,14 @@ public class CourseBuilder : MonoBehaviour
         Vector3 p = Vector3.zero;  
         Transform mainStart = null;
         bool placedPlayer = false;
+        bool inMainEvent = false;
 
         for (int i = 0; i < segments.Count; i++)
         {
             Segment s = segments[i];
             if (i > 0) p += new Vector3(0f, -s.dropBefore, s.gapBefore);
 
+            if (s.mainEventStart) inMainEvent = true;
             Quaternion rot = Quaternion.Euler(s.angle, 0f, 0f);
             Transform seg = new GameObject($"{i:00}_{s.name}").transform;
             seg.SetParent(transform, false);
@@ -80,8 +84,19 @@ public class CourseBuilder : MonoBehaviour
             float kzLen = s.length + s.gapBefore + 40f;
             float kzCenter = (s.length - s.gapBefore) * 0.5f;
             Transform kz = Trigger("KillZone", seg, Local(p, rot, kzCenter, 0f, -killZoneDepth), rot,
-                new Vector3(s.width + 200f, 2f, kzLen));
+                new Vector3(s.width + 600f, 2f, kzLen));
             kz.gameObject.AddComponent<KillZone>();
+            if (!s.noWalls)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Transform wall = new GameObject(side < 0 ? "WallL" : "WallR").transform;
+                    wall.SetParent(seg, false);
+                    wall.SetPositionAndRotation(
+                        Local(p, rot, s.length * 0.5f, side * (s.width * 0.5f + 0.5f), wallHeight * 0.5f - 1f), rot);
+                    wall.gameObject.AddComponent<BoxCollider>().size = new Vector3(1f, wallHeight, s.length);
+                }
+            }
 
             Vector3 spawn = Local(p, rot, 3f, 0f, 1.2f);
             if (s.checkpoint)
@@ -95,6 +110,8 @@ public class CourseBuilder : MonoBehaviour
                 mainStart = new GameObject("MainEventStart").transform;
                 mainStart.SetParent(seg, false);
                 mainStart.SetPositionAndRotation(spawn, Quaternion.identity);
+                Transform gate = Trigger("MainEventGate", seg, Local(p, rot, 5f, 0f, 1f), rot, new Vector3(s.width, 12f, 2f));
+                gate.gameObject.AddComponent<MainEventGate>();
             }
 
             if (!placedPlayer && player != null)
@@ -116,7 +133,7 @@ public class CourseBuilder : MonoBehaviour
                     case FeatureType.Kicker: BuildKicker(seg, p, rot, f, 6f, 25f, 8f); break;
                     case FeatureType.BigKicker: BuildKicker(seg, p, rot, f, 10f, 30f, 10f); break;
                     case FeatureType.MegaKicker: BuildKicker(seg, p, rot, f, 16f, 32f, 14f); break;
-                    case FeatureType.Ring: BuildRing(seg, p, rot, f); break;
+                    case FeatureType.Ring: BuildRing(seg, p, rot, f, inMainEvent); break;
                     case FeatureType.Rock: BuildRock(seg, p, rot, f); break;
                     case FeatureType.Finish:
                         Transform fin = Trigger("Finish", seg, Local(p, rot, f.along, 0f, 1f), rot,
@@ -158,7 +175,7 @@ public class CourseBuilder : MonoBehaviour
         t.localScale = new Vector3(width, 1f, len);
     }
 
-    void BuildRing(Transform parent, Vector3 p, Quaternion rot, Feature f)
+    void BuildRing(Transform parent, Vector3 p, Quaternion rot, Feature f, bool countsForScore)
     {
         const float radius = 2.5f;
         const int pieces = 12;
@@ -181,7 +198,7 @@ public class CourseBuilder : MonoBehaviour
         BoxCollider bc = ring.gameObject.AddComponent<BoxCollider>();
         bc.isTrigger = true;
         bc.size = new Vector3(radius * 2f, radius * 2f, 1.5f);
-        ring.gameObject.AddComponent<Ring>();
+        ring.gameObject.AddComponent<Ring>().countsForScore = countsForScore;
     }
 
     void BuildRock(Transform parent, Vector3 p, Quaternion rot, Feature f)
@@ -218,11 +235,12 @@ public class CourseBuilder : MonoBehaviour
         return p + rot * new Vector3(x, height, along);
     }
 
-    [ContextMenu("Load Default Course")]
+       [ContextMenu("Load Default Course")]
     public void LoadDefaultCourse()
     {
         segments = new List<Segment>
         {
+            // ===== TUTORIAL: one mechanic per section =====
             Seg("Tut_Carve", 160, 10, 30,
                 "<b>A / D</b> to carve.  <b>W</b> to tuck for speed,  <b>S</b> to brake.\nSteer through the rings!",
                 F(FeatureType.Ring, 50, -6), F(FeatureType.Ring, 85, 6), F(FeatureType.Ring, 120, -6)),
@@ -249,15 +267,21 @@ public class CourseBuilder : MonoBehaviour
 
             // ===== MAIN EVENT: same mechanics, used in new ways =====
             Gap(Seg("DropIn", 220, 20, 40,
-                "<b>THE MAIN EVENT</b>\nChain tricks to build your multiplier!",
+                "<b>THE MAIN EVENT</b>\nScore and clock start NOW! Chain tricks for a multiplier!",
                 F(FeatureType.Kicker, 60, -8), F(FeatureType.Ring, 80, -8, 5f),
                 F(FeatureType.Kicker, 130, 8), F(FeatureType.Ring, 150, 8, 5f),
                 F(FeatureType.Ring, 190, 0)), 16, 6, mainEvent: true),
 
             Seg("KickerLine", 260, 18, 40,
-                "Keep the combo alive! Land tricks back to back.",
+                "Keep the combo alive! Mix up your tricks - repeats don't build your multiplier.",
                 F(FeatureType.Kicker, 40), F(FeatureType.Kicker, 100),
                 F(FeatureType.BigKicker, 160), F(FeatureType.BigKicker, 220)),
+
+            Seg("Gaps_1", 80, 14, 34,
+                "<b>GAP SERIES</b>\nNo kickers - pop with <b>SPACE</b> right at the edge!"),
+            Gap(Seg("Gaps_2", 70, 14, 34, ""), 10, 3),
+            Gap(Seg("Gaps_3", 70, 14, 34, ""), 12, 3),
+            Gap(Seg("Gaps_Land", 90, 16, 34, "", F(FeatureType.Ring, 50)), 14, 4),
 
             Seg("RockGarden", 240, 22, 44,
                 "Rocks ahead! Carve hard through the gaps.",
@@ -266,9 +290,22 @@ public class CourseBuilder : MonoBehaviour
                 F(FeatureType.Rock, 175, -6), F(FeatureType.Rock, 200, 10),
                 F(FeatureType.Ring, 95, 6), F(FeatureType.Ring, 165, -2)),
 
+            Seg("Slalom", 240, 16, 40,
+                "<b>SLALOM</b>\nWeave through the rings to refill your boost!",
+                F(FeatureType.Ring, 30, -10), F(FeatureType.Rock, 50, 0),
+                F(FeatureType.Ring, 70, 10), F(FeatureType.Rock, 90, 0),
+                F(FeatureType.Ring, 110, -10), F(FeatureType.Rock, 130, 0),
+                F(FeatureType.Ring, 150, 10), F(FeatureType.Rock, 170, 0),
+                F(FeatureType.Ring, 190, -10), F(FeatureType.Ring, 220, 0)),
+
             Seg("Ridge", 160, 16, 9,
                 "Narrow ridge! Stay on line.",
                 F(FeatureType.Ring, 50), F(FeatureType.Ring, 110)),
+
+            Seg("Uphill", 90, -6, 36,
+                "<b>UPHILL!</b>\nYou'll lose speed - <b>BOOST</b> to make the gap at the top!"),
+            Gap(Seg("CrestDrop", 200, 26, 40, "",
+                F(FeatureType.Ring, 80, -6), F(FeatureType.Kicker, 130), F(FeatureType.Ring, 170, 6)), 26, 15),
 
             Seg("Canyon", 180, 15, 40,
                 "Huge gap ahead!\nBoost, then pop off the kicker!",
@@ -278,12 +315,25 @@ public class CourseBuilder : MonoBehaviour
                 "<b>MEGA KICKER</b>\nSpin + flip + grab for a monster combo!",
                 F(FeatureType.Ring, 40), F(FeatureType.MegaKicker, 130), F(FeatureType.Ring, 160, 0, 14f)), 35, 10),
 
+            Seg("RingLadder", 300, 22, 44,
+                "<b>RING LADDER</b>\nAim your jumps through the high rings!",
+                F(FeatureType.BigKicker, 40, -8), F(FeatureType.Ring, 60, -8, 6f),
+                F(FeatureType.BigKicker, 120, 8), F(FeatureType.Ring, 140, 8, 7f),
+                F(FeatureType.MegaKicker, 210), F(FeatureType.Ring, 235, 0, 10f)),
+
+            Seg("FinalRidge", 200, 14, 12,
+                "<b>FINAL RIDGE</b>\nRocks on the ridge - thread the needle!",
+                F(FeatureType.Rock, 50, -3), F(FeatureType.Rock, 90, 3),
+                F(FeatureType.Rock, 130, -3), F(FeatureType.Ring, 165)),
+
             Seg("Finish", 160, 8, 40, "",
                 F(FeatureType.Ring, 30, -6), F(FeatureType.Ring, 60, 6), F(FeatureType.Finish, 100)),
 
             Seg("Runout", 80, 2, 40, ""),
         };
         segments[segments.Count - 1].checkpoint = false;
+        segments.Find(x => x.name == "Ridge").noWalls = true;
+        segments.Find(x => x.name == "FinalRidge").noWalls = true;
     }
 
     static Feature F(FeatureType t, float along, float x = 0f, float height = 1.5f)
