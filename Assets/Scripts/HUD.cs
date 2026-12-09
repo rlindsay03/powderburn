@@ -15,7 +15,6 @@ public class HUD : MonoBehaviour
     public TMP_Text ringsText;
     public TMP_Text grabText;
 
-    [Tooltip("UI Image with Image Type = Filled, Fill Method = Horizontal")]
     public Image boostFill;
 
     public float popupTime = 1.6f;

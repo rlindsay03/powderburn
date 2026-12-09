@@ -6,26 +6,20 @@ public class ScoreManager : MonoBehaviour
 {
     public BoardController board;
 
-    [Header("Boost")]
+    [Header("boost")]
     public float maxBoost = 100f;
-    [Tooltip("Boost gained per base trick point (1000 pts * 0.04 = 40 boost)")]
     public float boostPerPoint = 0.04f;
     public float startBoost = 0f;
 
-    [Header("Combo")]
-    [Tooltip("Seconds on the ground before the multiplier resets")]
+    [Header("combo")]
     public float comboWindow = 2.5f;
     public int maxMultiplier = 5;
-    [Header("Trick Variety")]
-    [Tooltip("How many recent tricks are remembered for the repeat penalty")]
+
+    [Header("trick variety")]
     public int repeatMemory = 5;
-    [Tooltip("Each repeat is worth this fraction of the last (0.5 = half)")]
     [Range(0f, 1f)] public float repeatPointScale = 0.5f;
 
-    readonly List<string> recentTricks = new List<string>();
-
-    [Header("Wipeouts")]
-    [Tooltip("Points lost on a wipeout / out-of-bounds")]
+    [Header("wipeouts")]
     public int wipeoutPenalty = 500;
 
     public int Score { get; private set; }
@@ -36,12 +30,11 @@ public class ScoreManager : MonoBehaviour
     public int Multiplier { get; private set; } = 1;
     public float Boost { get; private set; }
     public float Boost01 => maxBoost > 0f ? Boost / maxBoost : 0f;
-    public float ComboTimer01 => Multiplier > 1 ? Mathf.Clamp01(comboTimer / comboWindow) : 0f;
 
-    public event Action<string, int, int> OnTrickScored;   
-    public event Action OnComboBroken;
+    public event Action<string, int, int> OnTrickScored;
     public event Action<int> OnPenalty;
 
+    readonly List<string> recentTricks = new List<string>();
     float comboTimer;
 
     void Awake()
@@ -60,7 +53,7 @@ public class ScoreManager : MonoBehaviour
         }
     }
 
-        public void AddTrick(string trickName, int basePoints)
+    public void AddTrick(string trickName, int basePoints)
     {
         int repeats = 0;
         foreach (string t in recentTricks)
@@ -81,10 +74,15 @@ public class ScoreManager : MonoBehaviour
         if (recentTricks.Count > repeatMemory) recentTricks.RemoveAt(0);
     }
 
-    public void AddBonus(string label, int points)
+    public void CollectRing(int points, bool counts)
     {
-        Score += points;
-        OnTrickScored?.Invoke(label, points, 1);
+        if (counts)
+        {
+            RingsCollected++;
+            Score += points;
+            OnTrickScored?.Invoke($"RING  {RingsCollected}/{TotalRings}", points, 1);
+        }
+        if (Multiplier > 1) comboTimer = comboWindow;
     }
 
     public void AddBoost(float amount)
@@ -101,24 +99,11 @@ public class ScoreManager : MonoBehaviour
 
     public void BreakCombo()
     {
-        bool had = Multiplier > 1;
         Multiplier = 1;
         comboTimer = 0f;
-        if (had) OnComboBroken?.Invoke();
     }
 
-    public void CollectRing(int points, bool counts)
-    {
-        if (counts)
-        {
-            RingsCollected++;
-            Score += points;
-            OnTrickScored?.Invoke($"RING  {RingsCollected}/{TotalRings}", points, 1);
-        }
-        if (Multiplier > 1) comboTimer = comboWindow;
-    }
-
-        public void ApplyWipeoutPenalty()
+    public void ApplyWipeoutPenalty()
     {
         LastPenalty = Mathf.Min(Score, wipeoutPenalty);
         Score -= LastPenalty;
@@ -132,13 +117,6 @@ public class ScoreManager : MonoBehaviour
         Multiplier = 1;
         comboTimer = 0f;
         RingsCollected = 0;
-    }
-
-    public void ResetRun()
-    {
-        Score = 0;
-        Multiplier = 1;
-        comboTimer = 0f;
-        Boost = startBoost;
+        recentTricks.Clear();
     }
 }

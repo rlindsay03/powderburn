@@ -5,13 +5,12 @@ public class MenuManager : MonoBehaviour
 {
     public RunManager run;
 
-    [Header("Panels")]
+    [Header("panels")]
     public GameObject mainMenuPanel;
     public GameObject pausePanel;
-    [Tooltip("Optional: parent of all HUD elements, hidden while on the main menu")]
     public GameObject hudRoot;
 
-    [Header("First selected button (for keyboard/gamepad navigation)")]
+    [Header("first selected button")]
     public GameObject mainMenuFirstButton;
     public GameObject pauseFirstButton;
 

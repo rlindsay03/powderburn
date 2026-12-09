@@ -42,7 +42,7 @@ public class AudioManager : MonoBehaviour
     public AudioClip announcerGold;
     [Range(0f, 1f)] public float announcerVolume = 1f;
 
-    AudioSource musicSrc, sfxSrc, voiceSrc, windSrc, carveSrc, boostSrc, droneSrc;
+    AudioSource musicSrc, sfxSrc, ringSrc, voiceSrc, windSrc, carveSrc, boostSrc, droneSrc;
     float ringPitch = 1f, lastRingTime = -99f;
     int trackIndex;
 
@@ -50,6 +50,7 @@ public class AudioManager : MonoBehaviour
     {
         musicSrc = MakeSource(null, false, musicVolume);
         sfxSrc = MakeSource(null, false, 1f);
+        ringSrc = MakeSource(null, false, 1f);
         voiceSrc = MakeSource(null, false, 1f);
         windSrc = MakeSource(windLoop, true, 0f);
         carveSrc = MakeSource(carveLoop, true, 0f);
@@ -125,7 +126,11 @@ public class AudioManager : MonoBehaviour
         {
             ringPitch = Time.time - lastRingTime < 3f ? Mathf.Min(ringPitch + 0.08f, 1.6f) : 1f;
             lastRingTime = Time.time;
-            if (ring != null) { sfxSrc.pitch = ringPitch; sfxSrc.PlayOneShot(ring, sfxVolume); sfxSrc.pitch = 1f; }
+            if (ring != null)
+            {
+                ringSrc.pitch = ringPitch;
+                ringSrc.PlayOneShot(ring, sfxVolume);
+            }
             return;
         }
 
@@ -153,7 +158,7 @@ public class AudioManager : MonoBehaviour
         if (gold) Say(announcerGold);
     }
 
-    // ---------------------------------------------------------------- helpers
+    // helpers
 
     AudioSource MakeSource(AudioClip clip, bool loop, float volume)
     {
@@ -162,7 +167,7 @@ public class AudioManager : MonoBehaviour
         s.loop = loop;
         s.volume = volume;
         s.playOnAwake = false;
-        s.spatialBlend = 0f;  
+        s.spatialBlend = 0f;
         if (clip != null && loop) s.Play();
         return s;
     }
@@ -175,7 +180,7 @@ public class AudioManager : MonoBehaviour
     void Say(AudioClip clip)
     {
         if (clip == null) return;
-        voiceSrc.Stop();   
+        voiceSrc.Stop();
         voiceSrc.PlayOneShot(clip, announcerVolume);
     }
 

@@ -5,17 +5,16 @@ public class RescueDrone : MonoBehaviour
 {
     public BoardController board;
     public TrickSystem tricks;
-    [Tooltip("Optional scene object to use as the drone (art pass). Empty = greybox cube.")]
     public Transform droneModel;
     public Material droneMaterial;
 
-    [Header("Timing")]
+    [Header("timing")]
     public float arriveTime = 1.2f;
     public float carryTime = 2f;
     public float lowerTime = 1f;
     public float leaveTime = 0.8f;
 
-    [Header("Shape")]
+    [Header("shape")]
     public float arriveHeight = 30f;
     public float carryHeight = 15f;
     public float carryArc = 10f;

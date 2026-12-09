@@ -10,9 +10,9 @@ public class CourseBuilder : MonoBehaviour
     public class Feature
     {
         public FeatureType type;
-        [Tooltip("Meters down the segment")] public float along;
-        [Tooltip("Meters left(-) / right(+) of center")] public float x;
-        [Tooltip("Rings only: height above the snow")] public float height = 1.5f;
+        public float along;
+        public float x;
+        public float height = 1.5f;
 
         public Feature() { }
         public Feature(FeatureType type, float along, float x = 0f, float height = 1.5f)
@@ -26,32 +26,31 @@ public class CourseBuilder : MonoBehaviour
     {
         public string name = "Segment";
         public float length = 150f;
-        [Tooltip("Downhill angle in degrees")] public float angle = 15f;
+        public float angle = 15f;
         public float width = 40f;
-        [Tooltip("Empty gap before this segment (must jump/boost over it)")] public float gapBefore;
-        [Tooltip("How much lower this segment starts than the last one ended")] public float dropBefore;
+        public float gapBefore;
+        public float dropBefore;
         public bool checkpoint = true;
-        [Tooltip("No invisible side walls (e.g. the Ridge, where falling off is the challenge)")] public bool noWalls;
-        [Tooltip("Where 'skip tutorial' runs start")] public bool mainEventStart;
+        public bool noWalls;
+        public bool mainEventStart;
         [TextArea(2, 4)] public string prompt = "";
         public List<Feature> features = new List<Feature>();
     }
 
-    [Header("References")]
+    [Header("references")]
     public Transform player;
     public RunManager runManager;
 
-    [Header("Materials")]
+    [Header("materials")]
     public Material snowMat;
     public Material kickerMat;
     public Material ringMat;
-    public Material rockMat;
-    
-    [Header("Obstacle Rock Models (optional)")]
+
+    [Header("obstacle rocks")]
     public GameObject[] rockPrefabs;
     public float rockVisualScale = 1f;
 
-    [Header("Course")]
+    [Header("course")]
     public List<Segment> segments = new List<Segment>();
     public float killZoneDepth = 25f;
     public float wallHeight = 60f;
@@ -61,12 +60,42 @@ public class CourseBuilder : MonoBehaviour
         LoadDefaultCourse();
     }
 
+    [ContextMenu("Add Finale Segments")]
+    public void AddFinaleSegments()
+    {
+        int finish = segments.FindIndex(x => x.name == "Finish");
+        if (finish < 0) { Debug.LogWarning("CourseBuilder: no Finish segment found."); return; }
+        if (segments.Exists(x => x.name == "KickerSlalom")) { Debug.LogWarning("CourseBuilder: finale already added."); return; }
+
+        segments.InsertRange(finish, new List<Segment>
+        {
+            Seg("KickerSlalom", 260, 20, 44,
+                "<b>KICKER SLALOM</b>\nCarve to line up each kicker!",
+                F(FeatureType.Kicker, 40, -12), F(FeatureType.Rock, 70, 0),
+                F(FeatureType.Kicker, 100, 12), F(FeatureType.Rock, 130, 0),
+                F(FeatureType.Kicker, 160, -12), F(FeatureType.Rock, 190, 0),
+                F(FeatureType.BigKicker, 225, 12)),
+
+            Seg("BoostRun", 200, 15, 40,
+                "<b>FINAL GAP</b>\nGrab the rings for boost, then send it!",
+                F(FeatureType.Ring, 40, -6), F(FeatureType.Ring, 75, 6), F(FeatureType.Ring, 110, 0),
+                F(FeatureType.BigKicker, 175)),
+
+            Gap(Seg("FinalDrop", 160, 20, 44, "",
+                F(FeatureType.Ring, 60, 0, 4f), F(FeatureType.Ring, 110, 0)), 28, 8),
+        });
+
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
+    }
+
     [ContextMenu("Build Course")]
     public void Build()
     {
         Clear();
 
-        Vector3 p = Vector3.zero;  
+        Vector3 p = Vector3.zero;
         Transform mainStart = null;
         bool placedPlayer = false;
         bool inMainEvent = false;
@@ -90,6 +119,7 @@ public class CourseBuilder : MonoBehaviour
             Transform kz = Trigger("KillZone", seg, Local(p, rot, kzCenter, 0f, -killZoneDepth), rot,
                 new Vector3(s.width + 600f, 2f, kzLen));
             kz.gameObject.AddComponent<KillZone>();
+
             if (!s.noWalls)
             {
                 for (int side = -1; side <= 1; side += 2)
@@ -230,7 +260,7 @@ public class CourseBuilder : MonoBehaviour
 #else
         vis = Instantiate(prefab, rock);
 #endif
-        vis.transform.localPosition = new Vector3(0f, -1.25f, 0f);   
+        vis.transform.localPosition = new Vector3(0f, -1.25f, 0f);
         vis.transform.localRotation = Quaternion.identity;
         vis.transform.localScale = prefab.transform.localScale * rockVisualScale;
         foreach (Collider c in vis.GetComponentsInChildren<Collider>()) DestroyImmediate(c);
@@ -261,7 +291,7 @@ public class CourseBuilder : MonoBehaviour
         return p + rot * new Vector3(x, height, along);
     }
 
-       [ContextMenu("Load Default Course")]
+    [ContextMenu("Load Default Course")]
     public void LoadDefaultCourse()
     {
         segments = new List<Segment>
@@ -384,4 +414,3 @@ public class CourseBuilder : MonoBehaviour
         return s;
     }
 }
-

@@ -5,21 +5,20 @@ using UnityEngine.SceneManagement;
 
 public class RunManager : MonoBehaviour
 {
-    [Header("References")]
+    [Header("references")]
     public BoardController board;
     public TrickSystem tricks;
     public ScoreManager score;
-    [Tooltip("Set automatically by CourseBuilder")]
     public Transform mainEventStart;
     public MenuManager menu;
 
-    [Header("UI")]
+    [Header("ui")]
     public TMP_Text timerText;
     public TMP_Text countdownText;
     public GameObject resultsPanel;
     public TMP_Text resultsText;
 
-    [Header("Rules")]
+    [Header("rules")]
     public float countdownTime = 3f;
     public int bronzeScore = 6000;
     public int silverScore = 12000;
@@ -38,7 +37,7 @@ public class RunManager : MonoBehaviour
 
     public event System.Action<int> OnCountdownTick;
     public event System.Action OnGo;
-    public event System.Action<bool> OnFinish;  
+    public event System.Action<bool> OnFinish;
 
     enum State { Menu, Countdown, Running, Finished }
     State state;
@@ -143,7 +142,7 @@ public class RunManager : MonoBehaviour
     public void Finish()
     {
         if (state != State.Running) return;
-        StartMainEvent();  
+        mainEventStarted = true;
         state = State.Finished;
         rb.linearVelocity = Vector3.zero;
         SetControl(false);

@@ -4,20 +4,18 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class BoardController : MonoBehaviour
 {
-    [Header("References")]
+    [Header("references")]
     public ScoreManager score;
     public RescueDrone rescue;
 
-    [Header("Ground Check")]
-    [Tooltip("Everything except the Player layer")]
+    [Header("ground check")]
     public LayerMask groundMask = ~0;
     public float groundCheckRadius = 0.3f;
     public float groundCheckDistance = 0.35f;
     public float maxGroundAngle = 60f;
-    [Tooltip("Air shorter than this is just a bump, not a jump")]
     public float minAirTime = 0.2f;
 
-    [Header("Speed")]
+    [Header("speed")]
     public float maxSpeed = 30f;
     public float rollingDrag = 0.1f;
     public float tuckDrag = 0.02f;
@@ -26,47 +24,37 @@ public class BoardController : MonoBehaviour
     public float pushBelowSpeed = 6f;
     public float stickForce = 20f;
     public float extraAirGravity = 10f;
-
-    [Tooltip("Hard limit on horizontal speed, ground or air (m/s)")]
     public float absoluteMaxSpeed = 45f;
-    [Tooltip("Terminal falling speed (m/s)")]
     public float maxFallSpeed = 35f;
-    [Tooltip("How hard you slow down when over the speed cap")]
     public float overspeedDecel = 25f;
 
-    [Header("Carving")]
+    [Header("carving")]
     public float turnSpeed = 100f;
     [Range(0f, 1f)] public float tuckTurnMultiplier = 0.5f;
-    [Tooltip("How quickly sideways sliding is removed")]
     public float grip = 6f;
-    [Tooltip("How much sideways speed turns into forward speed when carving")]
     [Range(0f, 1f)] public float carveRetention = 0.85f;
-    [Tooltip("Max degrees the rider can face away from downhill (+Z). Stops riding back up the course.")]
     public float maxHeadingAngle = 75f;
 
-    [Header("Out of Bounds")]
-    [Tooltip("Airborne longer than this = flew off the map, respawn")]
+    [Header("out of bounds")]
     public float maxAirTime = 8f;
 
-    [Header("Boost")]
+    [Header("boost")]
     public float boostMaxSpeed = 40f;
     public float boostAccel = 15f;
     public float boostDrainPerSecond = 30f;
 
-    [Header("Jump")]
+    [Header("jump")]
     public float minJump = 4f;
     public float maxJump = 9f;
     public float maxChargeTime = 0.6f;
-    [Tooltip("You can still release jump this long after leaving a ramp lip")]
     public float lateJumpWindow = 0.15f;
 
-    [Header("Crash")]
+    [Header("crash")]
     public float crashStunTime = 1.5f;
     [Range(0f, 1f)] public float crashSpeedKeep = 0.3f;
 
     public event Action OnTakeoff;
-    public event Action<float> OnLand;   
-    public event Action OnCrash;
+    public event Action<float> OnLand;
     public event Action OnRespawn;
     public event Action OnJump;
 
@@ -74,7 +62,6 @@ public class BoardController : MonoBehaviour
     public bool IsCrashed { get; private set; }
     public bool IsBoosting { get; private set; }
     public bool IsCharging { get; private set; }
-    public float ChargePercent => maxChargeTime > 0f ? chargeTime / maxChargeTime : 0f;
     public float Speed => rb != null ? rb.linearVelocity.magnitude : 0f;
     public Vector3 Heading => heading;
     public Vector3 GroundNormal { get; private set; } = Vector3.up;
@@ -90,8 +77,8 @@ public class BoardController : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        rb.freezeRotation = true;          
-        rb.useGravity = false;             
+        rb.freezeRotation = true;
+        rb.useGravity = false;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
@@ -230,7 +217,7 @@ public class BoardController : MonoBehaviour
         float cap = IsBoosting ? boostMaxSpeed : maxSpeed;
         if (fwdSpeed > cap) fwdSpeed = Mathf.MoveTowards(fwdSpeed, cap, overspeedDecel * dt);
         fwdSpeed = Mathf.Min(fwdSpeed, absoluteMaxSpeed);
-        
+
         rb.linearVelocity = fwd * fwdSpeed + vLat + vNormal;
         rb.AddForce(-GroundNormal * stickForce, ForceMode.Acceleration);
 
@@ -282,15 +269,15 @@ public class BoardController : MonoBehaviour
             tookOff = false;
             jumpedThisAir = false;
             airTimer = 0f;
+        }
+        else
+        {
+            airTimer += dt;
             if (airTimer > maxAirTime)
             {
                 OutOfBounds();
                 return;
             }
-        }
-        else
-        {
-            airTimer += dt;
             if (!tookOff && airTimer >= minAirTime)
             {
                 tookOff = true;
@@ -310,7 +297,6 @@ public class BoardController : MonoBehaviour
         chargeTime = 0f;
         jumpQueued = false;
         if (score != null) score.ApplyWipeoutPenalty();
-        OnCrash?.Invoke();
     }
 
     public void OutOfBounds()

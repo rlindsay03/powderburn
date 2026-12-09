@@ -5,17 +5,16 @@ public class ChaseCamera : MonoBehaviour
 {
     public BoardController target;
 
-    [Header("Placement")]
+    [Header("placement")]
     public float distance = 6f;
     public float height = 2.5f;
     public float lookAhead = 4f;
     public float lookHeight = 1f;
     public float followSharpness = 10f;
     public float headingSharpness = 5f;
-    [Tooltip("Everything except the Player layer")]
     public LayerMask collisionMask = ~0;
 
-    [Header("FOV")]
+    [Header("fov")]
     public float baseFov = 65f;
     public float maxSpeedFov = 80f;
     public float boostFovBonus = 8f;

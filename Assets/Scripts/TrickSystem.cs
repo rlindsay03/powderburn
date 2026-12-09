@@ -4,25 +4,20 @@ using UnityEngine;
 
 public class TrickSystem : MonoBehaviour
 {
-    [Header("References")]
+    [Header("references")]
     public BoardController board;
     public ScoreManager score;
-    [Tooltip("Child object holding the rider + board meshes, pivot at body center")]
     public Transform visual;
-    [Tooltip("Optional - for the art pass")]
     public Animator animator;
 
-    [Header("Rotation")]
+    [Header("rotation")]
     public float spinSpeed = 540f;
     public float flipSpeed = 360f;
-    [Tooltip("Degrees away from clean you can still land")]
     public float landingTolerance = 45f;
-    [Tooltip("Deg/sec the rider auto-rotates toward a clean landing when you let go (0 = off)")]
     public float landingAssist = 180f;
-    [Tooltip("If you're holding steer/lean at takeoff, you must let go before it starts a spin/flip")]
     public bool requireNeutralOnTakeoff = true;
 
-    [Header("Scoring")]
+    [Header("scoring")]
     public int pointsPer180 = 150;
     public int pointsPerFlip = 500;
     public int grabPointsPerSecond = 300;
@@ -30,25 +25,23 @@ public class TrickSystem : MonoBehaviour
     public float minGrabTime = 0.2f;
     public float maxGrabTime = 1.5f;
     public float bigAirTime = 1.2f;
-    [Tooltip("Multiplier when a trick mixes 2+ of spin / flip / grab")]
     public float mixedTrickBonus = 1.5f;
+
+    [Header("grab tweaks")]
+    public Vector3[] grabTweaks = { new Vector3(-15f, 0f, 25f), new Vector3(0f, 30f, -35f), new Vector3(25f, -20f, 0f) };
+    public float grabTweakSpeed = 6f;
 
     public static readonly string[] GrabNames = { "INDY", "METHOD", "MELON" };
 
-    [Header("Grab Tweaks")]
-    [Tooltip("Extra tilt (degrees) applied to rider + board for each grab: INDY, METHOD, MELON")]
-    public Vector3[] grabTweaks = { new Vector3(-15f, 0f, 25f), new Vector3(0f, 30f, -35f), new Vector3(25f, -20f, 0f) };
-    public float grabTweakSpeed = 6f;
-    float grabBlend;
-    int lastGrab;
-
-    public event Action<string> OnBail;   
+    public event Action<string> OnBail;
 
     public bool InTrick { get; private set; }
     public int CurrentGrab { get; private set; }
 
     float spinDeg, flipDeg, stanceYaw;
     bool spinArmed, flipArmed;
+    float grabBlend;
+    int lastGrab;
     readonly float[] grabTime = new float[3];
 
     void OnEnable()
@@ -73,7 +66,7 @@ public class TrickSystem : MonoBehaviour
         {
             InTrick = false;
             CurrentGrab = 0;
-            Quaternion fallen = Quaternion.Euler(0f, stanceYaw, 75f);
+            Quaternion fallen = Quaternion.Euler(0f, stanceYaw, 0f);
             visual.localRotation = Quaternion.Slerp(visual.localRotation, fallen, 1f - Mathf.Exp(-10f * dt));
         }
         else if (InTrick)
@@ -188,7 +181,7 @@ public class TrickSystem : MonoBehaviour
 
         if (parts.Count == 0)
         {
-            if (airTime < bigAirTime) return;  
+            if (airTime < bigAirTime) return;
             parts.Add("BIG AIR");
         }
 

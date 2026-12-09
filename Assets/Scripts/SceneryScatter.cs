@@ -4,22 +4,23 @@ public class SceneryScatter : MonoBehaviour
 {
     public CourseBuilder course;
 
-    [Header("Prefabs (from Synty PolygonSnow/Prefabs)")]
+    [Header("prefabs")]
     public GameObject[] trees;
     public GameObject[] rocks;
     public GameObject[] mountains;
 
-    [Header("Snow Banks")]
+    [Header("snow banks")]
     public bool buildBanks = true;
     public float bankWidth = 60f;
     public float bankTilt = 10f;
-    [Header("Ground Fill")]
+
+    [Header("ground fill")]
     public bool buildGround = true;
     public float floorDepth = 35f;
     public float floorExtraWidth = 300f;
     public Material cliffMat;
 
-    [Header("Trees & Rocks")]
+    [Header("trees & rocks")]
     public float treeSpacing = 10f;
     public int treeRows = 2;
     public float minEdgeDistance = 4f;
@@ -28,15 +29,14 @@ public class SceneryScatter : MonoBehaviour
     public Vector2 treeScale = new Vector2(0.8f, 1.5f);
     public Vector2 rockScale = new Vector2(1f, 3f);
 
-    [Header("Mountains")]
+    [Header("mountains")]
     public float mountainSpacing = 300f;
     public Vector2 mountainDistance = new Vector2(250f, 500f);
     public Vector2 mountainScale = new Vector2(3f, 6f);
-    [Tooltip("How far below the course height mountains are planted")]
     public float mountainSink = 40f;
     public int backdropCount = 5;
 
-    [Header("Other")]
+    [Header("other")]
     public int seed = 12345;
     public bool stripColliders = true;
 
