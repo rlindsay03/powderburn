@@ -68,6 +68,7 @@ public class BoardController : MonoBehaviour
     public event Action<float> OnLand;   
     public event Action OnCrash;
     public event Action OnRespawn;
+    public event Action OnJump;
 
     public bool IsGrounded { get; private set; }
     public bool IsCrashed { get; private set; }
@@ -265,6 +266,7 @@ public class BoardController : MonoBehaviour
         IsGrounded = false;
         groundLockTimer = 0.15f;
         jumpedThisAir = true;
+        OnJump?.Invoke();
         if (!tookOff)
         {
             tookOff = true;
