@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 42b5868b87d1955429b45b2e812783b4
+timeCreated: 1543806526
+licenseType: Store
+NativeFormatImporter:
+  mainObjectFileID: 100100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 134501
+  packageName: POLYGON - Snow Kit - Art by Synty
+  packageVersion: 1.6.1
+  assetPath: Assets/Synty/PolygonSnow/Prefabs/Props/SM_Prop_Sled_01.prefab
+  uploadId: 976800

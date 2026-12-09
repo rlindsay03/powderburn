@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: e87e9e77e46e66f45ae4605e70c9c843
+timeCreated: 1543810523
+licenseType: Store
+NativeFormatImporter:
+  mainObjectFileID: 100100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 134501
+  packageName: POLYGON - Snow Kit - Art by Synty
+  packageVersion: 1.6.1
+  assetPath: Assets/Synty/PolygonSnow/Prefabs/Characters/Attachments/SM_Chr_Attach_Balaclava_01.prefab
+  uploadId: 976800

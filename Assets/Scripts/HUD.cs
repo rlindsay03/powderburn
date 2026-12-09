@@ -13,6 +13,8 @@ public class HUD : MonoBehaviour
     public TMP_Text speedText;
     public TMP_Text trickText;
     public TMP_Text ringsText;
+    public TMP_Text grabText;
+
     [Tooltip("UI Image with Image Type = Filled, Fill Method = Horizontal")]
     public Image boostFill;
 
@@ -41,6 +43,8 @@ public class HUD : MonoBehaviour
         if (boostFill != null) boostFill.fillAmount = score.Boost01;
         
         if (ringsText != null) ringsText.text = $"RINGS {score.RingsCollected}/{score.TotalRings}";
+
+        if (grabText != null) grabText.text = tricks.CurrentGrab > 0 ? $"{TrickSystem.GrabNames[tricks.CurrentGrab - 1]}!" : "";
 
         if (popupTimer > 0f)
         {

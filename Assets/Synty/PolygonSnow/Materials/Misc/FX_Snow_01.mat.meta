@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 9cd4461e04471f743b10b02307b68b30
+timeCreated: 1528775337
+licenseType: Store
+NativeFormatImporter:
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 134501
+  packageName: POLYGON - Snow Kit - Art by Synty
+  packageVersion: 1.6.1
+  assetPath: Assets/Synty/PolygonSnow/Materials/Misc/FX_Snow_01.mat
+  uploadId: 976800

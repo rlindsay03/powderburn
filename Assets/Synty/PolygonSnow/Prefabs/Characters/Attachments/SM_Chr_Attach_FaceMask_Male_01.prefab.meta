@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 0feb14c0578349d49906fe1a96b02802
+timeCreated: 1543810525
+licenseType: Store
+NativeFormatImporter:
+  mainObjectFileID: 100100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 134501
+  packageName: POLYGON - Snow Kit - Art by Synty
+  packageVersion: 1.6.1
+  assetPath: Assets/Synty/PolygonSnow/Prefabs/Characters/Attachments/SM_Chr_Attach_FaceMask_Male_01.prefab
+  uploadId: 976800

@@ -33,7 +33,14 @@ public class TrickSystem : MonoBehaviour
     [Tooltip("Multiplier when a trick mixes 2+ of spin / flip / grab")]
     public float mixedTrickBonus = 1.5f;
 
-    static readonly string[] GrabNames = { "INDY", "METHOD", "MELON" };
+    public static readonly string[] GrabNames = { "INDY", "METHOD", "MELON" };
+
+    [Header("Grab Tweaks")]
+    [Tooltip("Extra tilt (degrees) applied to rider + board for each grab: INDY, METHOD, MELON")]
+    public Vector3[] grabTweaks = { new Vector3(-15f, 0f, 25f), new Vector3(0f, 30f, -35f), new Vector3(25f, -20f, 0f) };
+    public float grabTweakSpeed = 6f;
+    float grabBlend;
+    int lastGrab;
 
     public event Action<string> OnBail;   
 
@@ -92,8 +99,15 @@ public class TrickSystem : MonoBehaviour
             CurrentGrab = RiderInput.Grab;
             if (CurrentGrab > 0) grabTime[CurrentGrab - 1] += dt;
 
+            if (CurrentGrab > 0) lastGrab = CurrentGrab;
+            grabBlend = Mathf.MoveTowards(grabBlend, CurrentGrab > 0 ? 1f : 0f, grabTweakSpeed * dt);
+            Quaternion tweak = lastGrab > 0
+                ? Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(grabTweaks[lastGrab - 1]), grabBlend)
+                : Quaternion.identity;
+
             visual.localRotation = Quaternion.AngleAxis(flipDeg, Vector3.right)
-                                 * Quaternion.AngleAxis(stanceYaw + spinDeg, Vector3.up);
+                                 * Quaternion.AngleAxis(stanceYaw + spinDeg, Vector3.up)
+                                 * tweak;
         }
         else
         {
@@ -111,6 +125,8 @@ public class TrickSystem : MonoBehaviour
         InTrick = true;
         spinDeg = 0f;
         flipDeg = 0f;
+        grabBlend = 0f;
+        lastGrab = 0;
         Array.Clear(grabTime, 0, grabTime.Length);
         spinArmed = !requireNeutralOnTakeoff || Mathf.Abs(RiderInput.Steer) < 0.3f;
         flipArmed = !requireNeutralOnTakeoff || Mathf.Abs(RiderInput.Lean) < 0.3f;

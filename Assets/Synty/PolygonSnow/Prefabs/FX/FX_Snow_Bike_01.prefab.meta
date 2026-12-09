@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: bd0a4d2096791d441beab14538065101
+timeCreated: 1543808387
+licenseType: Store
+NativeFormatImporter:
+  mainObjectFileID: 100100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 134501
+  packageName: POLYGON - Snow Kit - Art by Synty
+  packageVersion: 1.6.1
+  assetPath: Assets/Synty/PolygonSnow/Prefabs/FX/FX_Snow_Bike_01.prefab
+  uploadId: 976800

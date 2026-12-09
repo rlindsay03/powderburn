@@ -46,6 +46,10 @@ public class CourseBuilder : MonoBehaviour
     public Material kickerMat;
     public Material ringMat;
     public Material rockMat;
+    
+    [Header("Obstacle Rock Models (optional)")]
+    public GameObject[] rockPrefabs;
+    public float rockVisualScale = 1f;
 
     [Header("Course")]
     public List<Segment> segments = new List<Segment>();
@@ -203,11 +207,33 @@ public class CourseBuilder : MonoBehaviour
 
     void BuildRock(Transform parent, Vector3 p, Quaternion rot, Feature f)
     {
-        Transform rock = Prim(PrimitiveType.Cube, "Rock", parent, rockMat);
-        rock.SetPositionAndRotation(Local(p, rot, f.along, f.x, 0.9f),
-            rot * Quaternion.Euler(0f, (f.along * 37f) % 90f, 0f));
-        rock.localScale = new Vector3(3f, 2.5f, 3f);
+        if (rockPrefabs == null || rockPrefabs.Length == 0) { Debug.LogWarning("CourseBuilder: no rock prefabs assigned."); return; }
+
+        Vector3 pos = Local(p, rot, f.along, f.x, 0.9f);
+        Quaternion r = rot * Quaternion.Euler(0f, (f.along * 37f) % 90f, 0f);
+
+        Transform rock = new GameObject("Rock").transform;
+        rock.SetParent(parent, false);
+        rock.SetPositionAndRotation(pos, r);
+        rock.gameObject.AddComponent<BoxCollider>().size = new Vector3(3f, 2.5f, 3f);
         rock.gameObject.AddComponent<Obstacle>();
+
+        int idx = Mathf.Abs(Mathf.RoundToInt(f.along * 7f + f.x * 13f)) % rockPrefabs.Length;
+        GameObject prefab = rockPrefabs[idx];
+        if (prefab == null) return;
+
+        GameObject vis;
+#if UNITY_EDITOR
+        vis = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(prefab, rock);
+        UnityEditor.PrefabUtility.UnpackPrefabInstance(vis, UnityEditor.PrefabUnpackMode.Completely,
+            UnityEditor.InteractionMode.AutomatedAction);
+#else
+        vis = Instantiate(prefab, rock);
+#endif
+        vis.transform.localPosition = new Vector3(0f, -1.25f, 0f);   
+        vis.transform.localRotation = Quaternion.identity;
+        vis.transform.localScale = prefab.transform.localScale * rockVisualScale;
+        foreach (Collider c in vis.GetComponentsInChildren<Collider>()) DestroyImmediate(c);
     }
 
     Transform Prim(PrimitiveType type, string objName, Transform parent, Material mat)
@@ -358,3 +384,4 @@ public class CourseBuilder : MonoBehaviour
         return s;
     }
 }
+

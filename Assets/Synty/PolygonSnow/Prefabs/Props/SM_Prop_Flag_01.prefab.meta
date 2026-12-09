@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 6cc035ea1d0c10a4dbef36936ce3edb8
+timeCreated: 1543806527
+licenseType: Store
+NativeFormatImporter:
+  mainObjectFileID: 100100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 134501
+  packageName: POLYGON - Snow Kit - Art by Synty
+  packageVersion: 1.6.1
+  assetPath: Assets/Synty/PolygonSnow/Prefabs/Props/SM_Prop_Flag_01.prefab
+  uploadId: 976800
